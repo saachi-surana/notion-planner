@@ -1,13 +1,13 @@
 # Notion Planner
 
-A Mac menu bar app that brings together your Google Calendar, daily tasks (synced to Notion), Canvas LMS assignments, and Spotify — all in one compact floating panel.
+A Mac app that brings together your Google Calendar, daily tasks (synced to Notion), a focus timer, and Spotify in one window.
 
 ## Features
 
-- **Cal tab** — Today's Google Calendar events with colored borders
-- **Tasks tab** — Local SQLite tasks synced to a Notion database
-- **Canvas tab** — Upcoming assignments from Canvas LMS, color-coded by urgency
-- **Music tab** — Spotify now-playing with play/pause, next, previous controls
+- **Cal tab** — Today's Google Calendar events with colored borders, plus a form to create new ones
+- **Tasks tab** — Local SQLite tasks synced to a Notion database, with drag to reorder
+- **Focus tab** — Pomodoro timer: 25-minute focus sessions with short and long breaks
+- **Music tab** — Spotify now-playing with play/pause, next, previous, shuffle, repeat, and the queue
 - **Quick Add** — Add notes to a Notion database from any tab
 
 ---
@@ -16,7 +16,7 @@ A Mac menu bar app that brings together your Google Calendar, daily tasks (synce
 
 - Node.js 18+
 - npm
-- A Mac (uses macOS Tray API)
+- A Mac
 
 ---
 
@@ -40,7 +40,7 @@ npm start
 
 ### 1. Google Calendar API
 
-**Goal:** Read your Google Calendar events.
+**Goal:** Read your Google Calendar events and create new ones.
 
 **Steps:**
 
@@ -54,7 +54,7 @@ npm start
    - User Type: **External**
    - App name: `Notion Planner`
    - Add your email as a test user
-   - Scopes: add `https://www.googleapis.com/auth/calendar.readonly`
+   - Scopes: add `https://www.googleapis.com/auth/calendar.events`
 8. Back in Credentials → Create OAuth client ID:
    - Application type: **Desktop app**
    - Name: `Notion Planner`
@@ -63,7 +63,7 @@ npm start
    GOOGLE_CLIENT_ID=1234567890-abc...apps.googleusercontent.com
    GOOGLE_CLIENT_SECRET=GOCSPX-...
    ```
-10. On first launch, click the **Cal** tab → it will prompt you to authenticate. Click "Open Google Auth URL", sign in, and paste the code shown.
+10. On first launch, click **Sign in with Google** in the setup screen. Your browser opens; sign in, then return to the app. There is no code to paste.
 
 ---
 
@@ -89,27 +89,7 @@ npm start
 
 ---
 
-### 3. Canvas LMS API
-
-**Goal:** See upcoming assignments from your courses.
-
-**Steps:**
-
-1. Log into your Canvas instance (e.g., `https://yourschool.instructure.com`)
-2. Click your profile picture → **Settings**
-3. Scroll down to **"Approved Integrations"**
-4. Click **"+ New Access Token"**
-5. Purpose: `Notion Planner`, expiry: leave blank for no expiry
-6. Click **Generate Token** and copy it immediately (you can't see it again)
-7. Add to your `.env`:
-   ```
-   CANVAS_BASE_URL=https://yourschool.instructure.com
-   CANVAS_TOKEN=1234~abcdefghijklmnopqrstuvwxyz...
-   ```
-
----
-
-### 4. Notion Integration
+### 3. Notion Integration
 
 **Goal:** Sync tasks to a "Daily Tasks" database and quick-add to a "Quick Notes" database.
 
@@ -152,6 +132,8 @@ NOTION_TASKS_DB_ID=abcdef1234567890abcdef1234567890
 NOTION_NOTES_DB_ID=abcdef1234567890abcdef1234567890
 ```
 
+> The setup screen also has a Canvas step. Skip it: the app doesn't show Canvas assignments, so nothing uses those values.
+
 ---
 
 ## Running
@@ -170,7 +152,7 @@ After setup, credentials are stored in `~/.notion-planner/`:
 
 | File | Purpose |
 |------|---------|
-| `config.json` | App config: tokens, setup flags, Canvas credentials |
+| `config.json` | App config: tokens, API credentials, setup flags |
 | `google-token.json` | Google OAuth tokens (auto-refreshed) |
 | `spotify-token.json` | Spotify OAuth tokens (auto-refreshed) |
 | `tasks.db` | SQLite database for local tasks |
@@ -181,7 +163,7 @@ To reset and re-run setup, delete `~/.notion-planner/config.json`.
 
 ## Troubleshooting
 
-**App doesn't appear in menu bar**
+**App window doesn't open**
 - Make sure you're on macOS
 - Try `npm start` from the terminal and look for errors
 
@@ -193,10 +175,6 @@ To reset and re-run setup, delete `~/.notion-planner/config.json`.
 - Spotify must be actively playing on a device connected to your account
 - Make sure your app has the correct redirect URI: `http://127.0.0.1:8888/callback`
 - Try re-authenticating by deleting `~/.notion-planner/spotify-token.json`
-
-**Canvas shows error**
-- Verify your `CANVAS_BASE_URL` doesn't have a trailing slash
-- Token might have expired — generate a new one in Canvas Settings
 
 **Notion sync fails silently**
 - Check that your integration has been shared with both databases
@@ -219,13 +197,12 @@ notion-planner/
 │   │   ├── SetupScreen.jsx    First-launch OAuth/config wizard
 │   │   ├── CalendarTab.jsx    Google Calendar events
 │   │   ├── TasksTab.jsx       Local tasks with Notion sync
-│   │   ├── CanvasTab.jsx      Canvas LMS assignments
+│   │   ├── FocusTab.jsx       Pomodoro timer
 │   │   ├── MusicTab.jsx       Spotify player
 │   │   └── QuickAddModal.jsx  Quick Notion page creation
 │   └── api/
-│       ├── google.js    Google Calendar OAuth + events
+│       ├── google.js    Google Calendar OAuth, read and create events
 │       ├── notion.js    Notion API: tasks + quick add
-│       ├── canvas.js    Canvas LMS assignments
 │       └── spotify.js   Spotify OAuth + playback control
 └── README.md
 ```
